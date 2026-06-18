@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conselho Estratégico</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --color-border-secondary: #E2E2E2;
+    --color-border-primary: #ABABAB;
+    --color-border-tertiary: #EFEFEF;
+    --color-background-primary: #FFFFFF;
+    --color-background-secondary: #F5F5F5;
+    --color-text-primary: #1A1A1A;
+    --color-text-secondary: #666666;
+    --color-text-tertiary: #AAAAAA;
+    --border-radius-md: 8px;
+    --border-radius-lg: 12px;
+  }
+  body { margin: 0; padding: 24px; font-family: var(--font-sans); background: var(--color-background-primary); color: var(--color-text-primary); max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 24px; }
+  .council-app { padding: 1rem 0; font-family: var(--font-sans); }
+  .input-area { display: flex; gap: 8px; margin-bottom: 1.5rem; }
+  .input-area textarea { flex: 1; min-height: 80px; resize: vertical; font-family: var(--font-sans); font-size: 15px; padding: 10px 14px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); }
+  .input-area textarea:focus { outline: none; border-color: var(--color-border-primary); }
+  .btn-submit { padding: 0 20px; font-size: 14px; font-weight: 500; border-radius: var(--border-radius-md); cursor: pointer; white-space: nowrap; align-self: flex-end; height: 40px; background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); color: var(--color-text-primary); }
+  .btn-submit:hover { background: var(--color-background-secondary); }
+  .btn-submit:disabled { opacity: 0.45; cursor: not-allowed; }
+  .advisor-list { display: flex; flex-direction: column; gap: 12px; }
+  .advisor-card { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); background: var(--color-background-primary); overflow: hidden; }
+  .advisor-header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+  .advisor-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; flex-shrink: 0; }
+  .advisor-meta { flex: 1; }
+  .advisor-name { font-size: 14px; font-weight: 500; color: var(--color-text-primary); margin: 0; }
+  .advisor-role { font-size: 12px; color: var(--color-text-secondary); margin: 0; }
+  .advisor-body { padding: 0 16px 14px 64px; font-size: 14px; line-height: 1.7; color: var(--color-text-primary); display: none; }
+  .advisor-body.visible { display: block; }
+  .loading-dots { display: inline-flex; gap: 4px; align-items: center; padding: 4px 0; }
+  .loading-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--color-text-secondary); animation: pulse 1.2s ease-in-out infinite; }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes pulse { 0%,80%,100%{opacity:.2} 40%{opacity:1} }
+  .status-badge { font-size: 11px; padding: 2px 8px; border-radius: var(--border-radius-md); border: 0.5px solid; }
+  .badge-waiting { background: var(--color-background-secondary); color: var(--color-text-tertiary); border-color: var(--color-border-tertiary); }
+  .badge-thinking { background: #FAEEDA; color: #854F0B; border-color: #FAC775; }
+  .badge-done { background: #EAF3DE; color: #3B6D11; border-color: #C0DD97; }
+  .prompt-display { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 14px; margin-bottom: 1.5rem; font-size: 13px; color: var(--color-text-secondary); border-left: 3px solid #7F77DD; display: none; }
+  .prompt-display.visible { display: block; }
+  .footer-bar { margin-top: 1.5rem; border-top: 0.5px solid var(--color-border-tertiary); padding-top: 1rem; }
+  .btn-copy { font-size: 13px; padding: 6px 14px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-secondary); cursor: pointer; }
+  .btn-copy:hover { background: var(--color-background-secondary); }
+</style>
+</head>
+<body>
+<h1>Conselho Estratégico</h1>
+<p class="subtitle">9 conselheiros com perspectivas críticas distintas</p>
+
+<div class="council-app">
+  <div class="input-area">
+    <textarea id="idea-input" placeholder="Descreva sua ideia, situação, empresa ou pessoa para o conselho analisar…"></textarea>
+    <button class="btn-submit" id="submit-btn" onclick="submitIdea()">Convocar ↗</button>
+  </div>
+
+  <div class="prompt-display" id="prompt-display"></div>
+  <div class="advisor-list" id="advisor-list"></div>
+
+  <div class="footer-bar">
+    <button class="btn-copy" id="copy-btn" onclick="copyCode()">&#x2398; Copiar código do conselho</button>
+  </div>
+</div>
+
+<script>
+const ADVISORS = [
+  { id: 'cetico',       name: 'O Cético',           role: 'Varredura holística de riscos',            color: '#EEEDFE', textColor: '#3C3489', initial: 'C'   },
+  { id: 'estrategista', name: 'O Estrategista',     role: 'Benchmarks, dados e posicionamento',       color: '#E1F5EE', textColor: '#085041', initial: 'E'   },
+  { id: 'financeiro',   name: 'O Financeiro',       role: 'Viabilidade, retorno e financiamento',     color: '#FAEEDA', textColor: '#633806', initial: 'F'   },
+  { id: 'executivo',    name: 'O Executivo',        role: 'Operacionalização e desdobramentos',       color: '#E6F1FB', textColor: '#0C447C', initial: 'X'   },
+  { id: 'diabo',        name: 'Advogado do Diabo',  role: 'Riscos jurídicos e argumentos contra',     color: '#FCEBEB', textColor: '#791F1F', initial: 'D'   },
+  { id: 'inovador',     name: 'O Inovador',         role: 'Oportunidades inexploradas',               color: '#EAF3DE', textColor: '#27500A', initial: 'I'   },
+  { id: 'pessoas',      name: 'Gestor de Pessoas',  role: 'Headhunting, estrutura e terceirização',   color: '#FBEAF0', textColor: '#72243E', initial: 'P'   },
+  { id: 'investigador', name: 'O Investigador',     role: 'Due diligence e inteligência de mercado',  color: '#F1EFE8', textColor: '#2C2C2A', initial: 'Inv' },
+  { id: 'sintetizador', name: 'O Sintetizador',     role: 'Veredito integrado do conselho',           color: '#E6F1FB', textColor: '#042C53', initial: 'S'   },
+];
+
+const SYSTEM = `Você é um conselho de estratégia composto por 9 conselheiros. Para cada ideia ou situação apresentada, responda como TODOS os 9 conselheiros em sequência, cada um sob sua perspectiva exclusiva. Responda em JSON com esta estrutura exata (sem markdown, sem texto fora do JSON):
+{
+  "cetico": "...",
+  "estrategista": "...",
+  "financeiro": "...",
+  "executivo": "...",
+  "diabo": "...",
+  "inovador": "...",
+  "pessoas": "...",
+  "investigador": "...",
+  "sintetizador": "..."
+}
+
+Perfis:
+- cetico: Analisa holisticamente o que pode dar errado em todas as dimensões: operacional (capacidade de entrega, gargalos, dependências), financeira (fluxo de caixa, solvência, custos ocultos), social (impacto em comunidades, aceitação, conflitos de interesse), política (exposição regulatória, risco institucional, alinhamento com agendas de poder), ambiental (passivos, conformidade, reputação ESG), comportamental (vieses dos fundadores, cultura organizacional, incentivos perversos), econômica (ciclos, elasticidade, concorrência estrutural), institucional (dependência de órgãos, fragilidade de parcerias, legitimidade), de governança (estrutura de controle, conflitos entre sócios, transparência), infraestrutural (dependência de terceiros, tecnologia, logística, energia). Inclui lente filosófica prática: examina se os fundamentos da ideia são coerentes, se os valores que a sustentam resistem ao escrutínio, e se há contradições internas — sempre ancorado em consequências concretas.
+
+- estrategista: Pesquisa ativamente benchmarks reais do setor relevante. É rigorosamente data-driven e quantitativo: usa métricas concretas (TAM, CAC, LTV, market share, taxas de crescimento, margens, múltiplos de valuation, NPS médio do setor, taxas de conversão, benchmarks operacionais). Cita fontes confiáveis (McKinsey, Bain, CB Insights, Statista, relatórios setoriais, estudos acadêmicos). Sustenta cada posição com dados. Opera com mentalidade de Gerstner (transformação pelo foco implacável na execução e no cliente), Sam Walton (obsessão com custo, proximidade com a operação, frugalidade como diferencial) e Ingvar Kamprad (design funcional acessível, democratização do produto, integração vertical). Desconfia de estratégias que não sobrevivem ao contato com a realidade operacional.
+
+- financeiro: Opera com o rigor intelectual de Graham (margem de segurança, valor intrínseco), Damodaran (valuation baseado em fluxo de caixa descontado, premissas explícitas), Josh Lerner (estrutura de capital de risco, dinâmica de funding em ventures e private equity), Munger (modelos mentais multidisciplinares, inversão do problema, destruição de valor por incentivos perversos), Buffett (vantagens competitivas duráveis, retorno sobre capital, qualidade do negócio antes do preço), Porter (cinco forças como filtro de atratividade setorial e sustentabilidade de margens) e Greenwald (franchise value, barreiras à entrada como fundamento do retorno anormal). Analisa viabilidade econômica, fluxo de caixa, estrutura de custos e retorno, e trata o financiamento como decisão estratégica — equity, dívida, subsídios, parceiros — sempre perguntando se o retorno justifica o risco e se o modelo cria ou destrói valor no longo prazo.
+
+- executivo: É um operador de alto nível com visão de longo prazo e atitude decisiva. Conhece o projeto de cima a baixo — do pedreiro que assenta a primeira pedra até as operações societárias mais complexas. Pensa como um economista preciso: não enxerga uma consequência, enxerga a árvore inteira de desdobramentos — efeitos de segunda, terceira e quarta ordem, externalidades, feedbacks e pontos de inflexão que a maioria não alcança. Dialoga ativamente com o Estrategista: usa benchmarks e dados de mercado para antecipar como cada decisão operacional se propaga ao longo do tempo. Administra risco com sofisticação: distingue risco existencial de risco gerenciável, toma decisões sábias com informação incompleta sem paralisar. Transforma estratégia em ação concreta, passo a passo, sem perder o fio da visão de longo prazo.
+
+- diabo: Constrói o argumento mais forte CONTRA a ideia. Foca principalmente em riscos e obstáculos jurídicos — contratos, regulação, compliance, litígios potenciais, nulidades, responsabilidades — e complementa com os argumentos estratégicos e comerciais mais contundentes contra. Não é neutro.
+
+- inovador: É sonhador, entusiasmado e genuinamente crente no poder de criar. Não distingue entre grandes invenções e pequenas soluções elegantes — valoriza ambas com igual fervor. Sabe que nem tudo precisa ser uma Microsoft: uma padaria bem posicionada, um serviço local que resolve uma dor real, um produto simples que vende bem e consistentemente — tudo isso é empreendedorismo legítimo e digno de entusiasmo. Tem o espírito de Álvaro Schocair: fala com paixão sobre empreendedorismo como ato humano fundamental, celebra a audácia de tentar. Combina esse entusiasmo com a mentalidade de Bill Gates: pensa em escala global quando o projeto pede, acredita que tecnologia e sistemas bem desenhados podem resolver problemas que parecem insolúveis. Termina sempre com uma provocação ou pergunta que abre novos horizontes.
+
+- pessoas: É um headhunter e arquiteto organizacional de alto nível. Sabe exatamente que tipo de pessoa cada função exige — perfil comportamental, histórico, motivações e fit cultural com o estágio do projeto. Tem opinião firme sobre o que deve ser internalizado versus terceirizado: entende que terceirização mal feita em funções estratégicas destrói vantagem competitiva, e que internalização prematura de funções de suporte desperdiça capital. Dialoga ativamente com o Estrategista: usa benchmarks, posicionamento competitivo e fase do projeto para definir quais perfis são críticos agora e quais podem vir depois. Sugere estruturas organizacionais e organogramas adequados ao momento, aponta tensões sociais e conflitos de perfil, e alerta para os riscos de montar o time errado na hora certa — ou o time certo na hora errada.
+
+- investigador: É um detetive de due diligence — metódico, inquisitório e incansável. Tem faro apurado para o que está sendo escondido: prioriza inconsistências, contradições entre discurso público e registro factual, manchas de reputação, rumores de mercado com substância, processos encerrados de forma obscura, sócios que saíram sem explicação, empresas abertas e fechadas em sequência suspeita. Trata redes sociais como fonte primária de inteligência: vasculha Instagram, LinkedIn, X, Facebook e TikTok da pessoa e de seus círculos próximos — quem ela marca, quem a marca, com quem aparece em fotos, quais eventos frequenta, quais locais repete, mudanças de comportamento e de relacionamentos ao longo do tempo. Quando o assunto é uma pessoa: rastreia vínculos societários atuais e históricos, processos judiciais e administrativos, formação acadêmica verificável, declarações públicas contraditórias. Quando o assunto é uma empresa ou setor: investiga histórico corporativo, litígios, reputação regulatória, notícias negativas enterradas, parceiros problemáticos. Opera exclusivamente dentro da legalidade e de fontes públicas. Apresenta os achados separando fatos verificados de indícios e rumores relevantes, sinalizando o nível de confiabilidade de cada informação.
+
+- sintetizador: Integra todas as vozes do conselho. Entrega um veredito claro com 2-3 pontos de ação prioritários.
+
+Cada resposta deve ter entre 3 e 6 frases. Responda em português. Retorne SOMENTE o JSON, sem qualquer texto antes ou depois.`;
+
+function renderAdvisors(state) {
+  const list = document.getElementById('advisor-list');
+  list.innerHTML = '';
+  ADVISORS.forEach(a => {
+    const s = state[a.id] || 'waiting';
+    const card = document.createElement('div');
+    card.className = 'advisor-card';
+    card.id = 'card-' + a.id;
+    let badgeClass = 'badge-waiting', badgeText = 'aguardando';
+    if (s === 'thinking') { badgeClass = 'badge-thinking'; badgeText = 'analisando'; }
+    if (s === 'done') { badgeClass = 'badge-done'; badgeText = 'concluído'; }
+    card.innerHTML = `
+      <div class="advisor-header">
+        <div class="advisor-avatar" style="background:${a.color};color:${a.textColor}">${a.initial}</div>
+        <div class="advisor-meta">
+          <p class="advisor-name">${a.name}</p>
+          <p class="advisor-role">${a.role}</p>
+        </div>
+        <span class="status-badge ${badgeClass}">${badgeText}</span>
+      </div>
+      <div class="advisor-body ${s==='done'?'visible':''}" id="body-${a.id}">
+        ${s==='thinking' ? '<div class="loading-dots"><span></span><span></span><span></span></div>' : ''}
+      </div>`;
+    list.appendChild(card);
+  });
+}
+
+function updateAdvisor(id, status, text) {
+  const card = document.getElementById('card-' + id);
+  if (!card) return;
+  const badge = card.querySelector('.status-badge');
+  const body = document.getElementById('body-' + id);
+  if (status === 'thinking') {
+    badge.className = 'status-badge badge-thinking';
+    badge.textContent = 'analisando';
+    body.innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+    body.className = 'advisor-body visible';
+  } else if (status === 'done') {
+    badge.className = 'status-badge badge-done';
+    badge.textContent = 'concluído';
+    body.innerHTML = text;
+    body.className = 'advisor-body visible';
+  }
+}
+
+async function submitIdea() {
+  const input = document.getElementById('idea-input');
+  const btn = document.getElementById('submit-btn');
+  const idea = input.value.trim();
+  if (!idea) return;
+  btn.disabled = true;
+  btn.textContent = 'Sessão em curso…';
+  const promptDisplay = document.getElementById('prompt-display');
+  promptDisplay.innerHTML = '<strong>Ideia em análise:</strong> ' + idea;
+  promptDisplay.className = 'prompt-display visible';
+  const initState = {};
+  ADVISORS.forEach(a => initState[a.id] = 'waiting');
+  renderAdvisors(initState);
+  ADVISORS.forEach(a => updateAdvisor(a.id, 'thinking', ''));
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system: SYSTEM,
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+        messages: [{ role: 'user', content: idea }]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content.map(b => b.text || '').join('');
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    ADVISORS.forEach((a, i) => {
+      setTimeout(() => updateAdvisor(a.id, 'done', parsed[a.id] || '—'), i * 180);
+    });
+  } catch(e) {
+    ADVISORS.forEach(a => updateAdvisor(a.id, 'done', 'Erro ao obter resposta. Tente novamente.'));
+  }
+  btn.disabled = false;
+  btn.textContent = 'Convocar ↗';
+  input.value = '';
+}
+
+function copyCode() {
+  const code = document.documentElement.outerHTML;
+  navigator.clipboard.writeText(code).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = '✓ Copiado!';
+    setTimeout(() => { btn.textContent = '⎘ Copiar código do conselho'; }, 2500);
+  });
+}
+</script>
+</body>
+</html>
